@@ -8,6 +8,7 @@ import {
   Tags,
   Package,
   Users,
+  Star,
   DollarSign,
   TrendingUp,
   Plus,
@@ -59,6 +60,7 @@ const NAV = [
   { id: "products", label: "Products", icon: Package },
   { id: "categories", label: "Categories", icon: Tags },
   { id: "users", label: "Users", icon: Users },
+  { id: "reviews", label: "Reviews", icon: Star },
 ];
 
 export default function AdminPage() {
@@ -181,6 +183,7 @@ export default function AdminPage() {
         {tab === "products" && <Products />}
         {tab === "categories" && <Categories />}
         {tab === "users" && <UsersTab />}
+        {tab === "reviews" && <ReviewsTab />}
       </main>
     </div>
   );
@@ -878,6 +881,259 @@ function UsersTab() {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function ReviewsTab() {
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(null);
+
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({
+    userName: "",
+    rating: 5,
+    comment: "",
+  });
+  const refresh = () =>
+    apiFetch("/reviews").then((r) => {
+      setReviews(r);
+      setLoading(false);
+    });
+
+  useEffect(() => {
+    refresh();
+  }, []);
+
+  const openEdit = (r) => {
+    setEditing(r);
+    setForm({ rating: r.rating, comment: r.comment });
+  };
+
+  const save = async () => {
+    await apiFetch("/reviews", {
+      method: "PUT",
+      body: JSON.stringify({
+        id: editing.id,
+        ...form,
+      }),
+    });
+    toast.success("Review updated");
+    setEditing(null);
+    refresh();
+  };
+
+  const del = async (id) => {
+    if (!confirm("Delete this review?")) return;
+    await apiFetch(`/reviews?id=${id}`, { method: "DELETE" });
+    toast.success("Deleted");
+    refresh();
+  };
+  const createReview = async (e) => {
+    e.preventDefault();
+
+    await apiFetch("/review_admin", {
+      method: "POST",
+      body: JSON.stringify({
+        userName: form.userName,
+        rating: form.rating,
+        comment: form.comment,
+      }),
+    });
+
+    toast.success("Review created");
+    setOpen(false);
+    setForm({ userName: "", rating: 5, comment: "" });
+    refresh();
+  };
+  if (loading) return <Skeleton className="h-96 rounded-3xl" />;
+
+  return (
+    <div className="bg-white rounded-3xl p-6 shadow-sm border border-orange-50">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="font-bold text-lg">Customer Reviews</h2>
+
+        <Button
+          onClick={() => setOpen(true)}
+          className="rounded-full gradient-orange"
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          New Review
+        </Button>
+      </div>
+
+      {open && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-2xl w-full max-w-md">
+            <h3 className="font-bold mb-4">Add New Review</h3>
+
+            <form onSubmit={createReview} className="space-y-3">
+              <div>
+                <Label>Name</Label>
+                <Input
+                  required
+                  value={form.userName}
+                  onChange={(e) =>
+                    setForm({ ...form, userName: e.target.value })
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+
+              <div>
+                <Label>Rating</Label>
+
+                <div className="flex gap-1 mt-2">
+                  {Array(5)
+                    .fill(0)
+                    .map((_, i) => (
+                      <Star
+                        key={i}
+                        onClick={() => setForm({ ...form, rating: i + 1 })}
+                        className={`w-6 h-6 cursor-pointer transition ${
+                          i < form.rating
+                            ? "text-yellow-400 fill-yellow-400"
+                            : "text-gray-300"
+                        }`}
+                      />
+                    ))}
+                </div>
+              </div>
+
+              <div>
+                <Label>Comment</Label>
+                <Textarea
+                  value={form.comment}
+                  onChange={(e) =>
+                    setForm({ ...form, comment: e.target.value })
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setOpen(false)}
+                >
+                  Cancel
+                </Button>
+
+                <Button type="submit" className="gradient-orange">
+                  Save
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {reviews.length === 0 ? (
+        <p className="text-gray-500">No reviews yet</p>
+      ) : (
+        <div className="space-y-3">
+          {reviews.map((r) => (
+            <div key={r.id} className="border border-orange-50 rounded-2xl p-4">
+              <div className="flex justify-between mb-2">
+                <div>
+                  <div className="font-semibold">{r.userName}</div>
+                  <div className="text-xs text-gray-500">
+                    {new Date(r.createdAt).toLocaleString()}
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openEdit(r)}
+                  >
+                    <Edit className="w-3 h-3" />
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-red-600"
+                    onClick={() => del(r.id)}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* stars */}
+              <div className="flex mb-2">
+                {Array(5)
+                  .fill(0)
+                  .map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`w-4 h-4 ${
+                        i < r.rating
+                          ? "text-yellow-400 fill-yellow-400"
+                          : "text-gray-300"
+                      }`}
+                    />
+                  ))}
+              </div>
+
+              <p className="text-gray-700 text-sm">{r.comment}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* EDIT MODAL */}
+      {editing && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-2xl w-full max-w-md">
+            <h3 className="font-bold mb-3">Edit Review</h3>
+
+            <div className="space-y-3">
+              <div>
+                <Label>Rating</Label>
+                <div className="flex gap-1">
+                  {Array(5)
+                    .fill(0)
+                    .map((_, i) => (
+                      <Star
+                        key={i}
+                        onClick={() => setForm({ ...form, rating: i + 1 })}
+                        className={`w-6 h-6 cursor-pointer ${
+                          i < form.rating
+                            ? "text-yellow-400 fill-yellow-400"
+                            : "text-gray-300"
+                        }`}
+                      />
+                    ))}
+                </div>
+              </div>
+
+              <div>
+                <Label>Comment</Label>
+                <Textarea
+                  value={form.comment}
+                  onChange={(e) =>
+                    setForm({ ...form, comment: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 mt-4">
+              <Button variant="outline" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button onClick={save} className="gradient-orange">
+                Save
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
