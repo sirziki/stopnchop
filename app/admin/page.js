@@ -66,7 +66,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState("dashboard");
   const [auth, setAuthState] = useState(null);
   const [loading, setLoading] = useState(true);
-
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   useEffect(() => {
     const a = getAuth();
     if (!a) {
@@ -92,7 +92,14 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-orange-100 sticky top-0 h-screen flex flex-col">
+      <aside
+        className={`
+    fixed lg:static z-50 top-0 left-0 h-screen w-64 bg-white border-r border-orange-100 flex flex-col
+    transform transition-transform duration-300
+    ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
+    lg:translate-x-0
+  `}
+      >
         <div className="p-5 border-b border-orange-100">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-2xl gradient-orange flex items-center justify-center text-white font-bold text-xl">
@@ -105,6 +112,12 @@ export default function AdminPage() {
               <div className="text-xs text-gray-500">Admin panel</div>
             </div>
           </Link>
+          <button
+            className="lg:hidden text-xl"
+            onClick={() => setSidebarOpen(false)}
+          >
+            ✕
+          </button>
         </div>
         <nav className="flex-1 p-3 space-y-1">
           {NAV.map((n) => (
@@ -138,14 +151,29 @@ export default function AdminPage() {
           </Button>
         </div>
       </aside>
-
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
       <main className="flex-1 p-8 overflow-x-hidden">
         <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold capitalize">{tab}</h1>
-            <p className="text-gray-500 text-sm mt-1">
-              Welcome back, {auth.user.name} 👋
-            </p>
+          <div className="flex items-center gap-3">
+            {/* MOBILE MENU BUTTON */}
+            <button
+              className="lg:hidden p-2 rounded-xl border border-orange-200"
+              onClick={() => setSidebarOpen(true)}
+            >
+              ☰
+            </button>
+
+            <div>
+              <h1 className="text-3xl font-bold capitalize">{tab}</h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Welcome back, {auth.user.name} 👋
+              </p>
+            </div>
           </div>
         </div>
         {tab === "dashboard" && <Dashboard />}
